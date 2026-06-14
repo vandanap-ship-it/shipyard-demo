@@ -2,19 +2,15 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { signToken, setSessionCookie } from '@/lib/auth'
 
-// Demo-only passwordless login: lets the login page mint a session for any
-// account with one click ("Sign in as ..."). This is an AUTH BYPASS by design,
-// so it is HARD-GATED to non-production + the demo DB branch. On production
-// credentials (prod-db-branch) or a production build it returns 403 and does
-// nothing - it can never let someone sign in as a real user on prod.
+// Demo-only passwordless login: powers the "Sign in as ..." picker. This is an
+// AUTH BYPASS by design, so it is gated: enabled in development, OR when
+// DEMO_LOGIN_ENABLED=1 is set explicitly (used on the public demo deployment,
+// which holds only fictional data). OFF by default in production builds.
 export const dynamic = 'force-dynamic'
 
-const PROD_DB_HOST = 'demo-db-host'
-
 function demoAllowed(): boolean {
-  if (process.env.NODE_ENV === 'production') return false
-  if ((process.env.DATABASE_URL || '').includes(PROD_DB_HOST)) return false
-  return true
+  if (process.env.DEMO_LOGIN_ENABLED === '1') return true
+  return process.env.NODE_ENV !== 'production'
 }
 
 // GET: list the demo accounts the picker offers (admins first).
