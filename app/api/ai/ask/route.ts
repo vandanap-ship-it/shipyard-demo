@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
     .filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
     .slice(-8)
 
-  const context = await buildWorkspaceContext()
+  const context = await buildWorkspaceContext(session.userId)
   const today = new Date().toISOString().slice(0, 10)
 
   // output_config / thinking / cache_control aren't all in the SDK's param
