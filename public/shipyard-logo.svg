@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512" role="img" aria-label="Shipyard">
+  <rect x="2" y="2" width="96" height="96" rx="22" fill="#965532"/>
+  <g fill="none" stroke="#FFFAF0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="50" cy="23" r="8"/>
+    <line x1="50" y1="31" x2="50" y2="81"/>
+    <line x1="33" y1="42" x2="67" y2="42"/>
+    <path d="M23 58 Q23 82 50 82 Q77 82 77 58"/>
+    <path d="M23 58 l-7 4 M23 58 l9 1"/>
+    <path d="M77 58 l7 4 M77 58 l-9 1"/>
+  </g>
+</svg>

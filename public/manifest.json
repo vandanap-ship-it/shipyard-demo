@@ -1,0 +1,25 @@
+{
+  "name": "Shipyard - Shipyard",
+  "short_name": "Shipyard",
+  "description": "Shipyard internal task and project management workspace.",
+  "start_url": "/workspace",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#FFFAF0",
+  "theme_color": "#161926",
+  "icons": [
+    {
+      "src": "/wl-logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/wl-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

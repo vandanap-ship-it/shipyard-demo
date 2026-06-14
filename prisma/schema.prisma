@@ -1,0 +1,250 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  emailVerified DateTime?
+  password      String?
+  role          String    @default("member") // admin | member
+  avatar        String?
+  image         String?   // populated by NextAuth from OAuth profile
+  active        Boolean   @default(true)
+  // Visibility scope. false = user sees only tasks they're assigned to or
+  // reviewing. true = user sees all tasks across the workspace. Initially
+  // everyone is set to true so workspaces (below) is the only restriction;
+  // canSeeAllTasks is kept as a hook for future per-task privacy work.
+  canSeeAllTasks Boolean  @default(false)
+  // List of workspaces this user can see in the sidebar. Possible values:
+  // 'general', 'techproduct', 'marketing', 'digital_marketing', 'hr'.
+  // Default is empty - new users have no workspace access until an admin
+  // grants them via the in-app Admin page. Admins always see everything
+  // regardless of this list. Existing users (pre-migration) get all four
+  // workspaces via the initial data migration.
+  workspaces    String[]  @default([])
+  // WhatsApp notification fields.
+  // phone: E.164 format ("+919876543210"). Optional - users without a
+  //   phone never get WA messages even if opted in.
+  // whatsappOptIn: explicit opt-in required by WhatsApp Business policy.
+  //   Default false. Admins flip it from the Admin Users page.
+  // Both columns are NULLable/false on existing rows - no backfill needed,
+  // existing users keep getting email-only notifications.
+  phone         String?
+  whatsappOptIn Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relations
+  accounts          Account[]
+  sessions          Session[]
+  departments       DepartmentMember[]
+  assignedTasks     Task[]             @relation("TaskAssignee")
+  createdTasks      Task[]             @relation("TaskCreator")
+  comments          Comment[]
+  projects          ProjectMember[]
+  pendingWrites     PendingWrite[]
+  pushSubscriptions PushSubscription[]
+}
+
+// Web Push subscriptions. One per browser/device. A user can have many
+// (phone + laptop = 2). We store the W3C PushSubscription pieces verbatim
+// (endpoint + p256dh + auth) so lib/web-push can encrypt + POST to each
+// browser's push service.
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  ua        String?  // user-agent at subscribe time, for debugging stale rows
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Department {
+  id        String   @id @default(cuid())
+  name      String
+  createdAt DateTime @default(now())
+
+  members   DepartmentMember[]
+  projects  Project[]
+}
+
+model DepartmentMember {
+  userId       String
+  departmentId String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department   Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+  @@id([userId, departmentId])
+}
+
+model Project {
+  id           String   @id @default(cuid())
+  name         String
+  description  String?
+  color        String   @default("#965532")
+  status       String   @default("active") // active | archived
+  departmentId String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  department   Department?     @relation(fields: [departmentId], references: [id])
+  members      ProjectMember[]
+  tasks        Task[]
+  statuses     ProjectStatus[]
+}
+
+model ProjectMember {
+  userId    String
+  projectId String
+  role      String   @default("member") // owner | member
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@id([userId, projectId])
+}
+
+model ProjectStatus {
+  id        String  @id @default(cuid())
+  name      String
+  color     String  @default("#A0A09B")
+  order     Int     @default(0)
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model Task {
+  id          String    @id @default(cuid())
+  title       String
+  description String?
+  status      String    @default("todo") // todo | inprogress | review | done
+  priority    String    @default("medium") // urgent | high | medium | low
+  dueDate     DateTime?
+  completedAt DateTime?
+  projectId   String
+  assigneeId  String?
+  creatorId   String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assignee  User?    @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  creator   User     @relation("TaskCreator", fields: [creatorId], references: [id])
+  comments  Comment[]
+  subtasks  Subtask[]
+  tags      TaskTag[]
+}
+
+model Subtask {
+  id        String   @id @default(cuid())
+  title     String
+  done      Boolean  @default(false)
+  taskId    String
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  body      String
+  taskId    String
+  userId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id])
+}
+
+model Tag {
+  id    String    @id @default(cuid())
+  name  String    @unique
+  color String    @default("#A0A09B")
+  tasks TaskTag[]
+}
+
+model TaskTag {
+  taskId String
+  tagId  String
+  task   Task   @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  tag    Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, tagId])
+}
+
+// Phase 2.0 collaboration store. Each wl_* localStorage key from the prototype
+// (projects, tasks, comments, tp_*, mt_*) stores its entire array here as JSON.
+// Last-write-wins per key. Bridge hydrates localStorage from these on boot and
+// PUTs back on every sd() call.
+model PrototypeData {
+  key       String   @id
+  data      Json
+  updatedAt DateTime @updatedAt
+}
+
+// Server-side write-ahead log for the bridge's retry queue.
+// When a PUT fails after all client-side retries (network drop, Neon cold
+// start), the bridge POSTs the payload here so the write survives across
+// browser sessions AND devices. On next boot the bridge GETs any pending
+// entries for the user and replays them via the normal pushKey path, which
+// handles 412 merges automatically. The entry is DELETEd when a write to
+// that key succeeds (whether from this replay or a fresh user edit).
+// Cascade-deletes when the user account is removed.
+model PendingWrite {
+  id          String   @id @default(cuid())
+  userId      String
+  key         String
+  data        Json
+  etagAtWrite String   @default("")
+  queuedAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}

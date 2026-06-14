@@ -1,0 +1,12 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/overdue-tasks",
+      "schedule": "30 3 * * *"
+    },
+    {
+      "path": "/api/cron/db-backup",
+      "schedule": "0 0 * * *"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "name": "shipyard-v0",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "node scripts/_safety-check-migration.cjs && node scripts/_migrate-with-retry.cjs && next build",
+    "start": "next start",
+    "lint": "next lint",
+    "test": "playwright test --project chromium",
+    "test:headed": "playwright test --project chromium --headed",
+    "postinstall": "prisma generate"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.104.1",
+    "@auth/prisma-adapter": "^2.11.2",
+    "@prisma/client": "^6.19.3",
+    "@radix-ui/react-dialog": "^1.1.15",
+    "@radix-ui/react-select": "^2.2.6",
+    "@radix-ui/react-tabs": "^1.1.13",
+    "@radix-ui/react-tooltip": "^1.2.8",
+    "@types/web-push": "^3.6.4",
+    "@vercel/blob": "^0.27.3",
+    "bcryptjs": "^3.0.3",
+    "jose": "^6.2.2",
+    "next": "14.2.35",
+    "next-auth": "^4.24.14",
+    "prisma": "^6.19.3",
+    "react": "^18",
+    "react-dom": "^18",
+    "react-hot-toast": "^2.6.0",
+    "recharts": "^3.8.1",
+    "resend": "^4.8.0",
+    "twilio": "^6.0.2",
+    "web-push": "^3.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.60.0",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/node": "^20",
+    "@types/react": "^18",
+    "@types/react-dom": "^18",
+    "eslint": "^8",
+    "eslint-config-next": "14.2.35",
+    "typescript": "^5"
+  }
+}
